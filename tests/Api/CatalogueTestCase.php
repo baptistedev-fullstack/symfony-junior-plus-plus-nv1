@@ -31,15 +31,6 @@ abstract class CatalogueTestCase extends AuthTestCase
         return $this->client->request($method, $uri, $options);
     }
 
-    /**
-     * Les erreurs du catalogue sont rendues par API Platform, qui ajoute sa trace en debug (noyau de test) :
-     * la trace y est tolérée ici, et seulement ici ; ProductionErrorsTest prouve qu'elle n'existe pas en production.
-     */
-    protected function assertProblem(int $status, string $detail, bool $apiPlatformDebugTrace = true): void
-    {
-        parent::assertProblem($status, $detail, $apiPlatformDebugTrace);
-    }
-
     protected function categoryId(string $name): int
     {
         $category = $this->entityManager()->getRepository(Category::class)->findOneBy(['name' => $name]);

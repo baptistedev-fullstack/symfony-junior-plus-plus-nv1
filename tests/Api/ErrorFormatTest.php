@@ -22,7 +22,7 @@ final class ErrorFormatTest extends CatalogueTestCase
     {
         $this->send('POST', '/api/products', $this->validProduct(), 'alice@example.com', $accept);
 
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('acceptedFormats')]
@@ -30,7 +30,7 @@ final class ErrorFormatTest extends CatalogueTestCase
     {
         $this->send('GET', '/api/products/99999999', accept: $accept);
 
-        $this->assertProblem(404, 'Not Found');
+        $this->assertProblem(404, 'Not Found', apiPlatformDebugTrace: true);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('acceptedFormats')]

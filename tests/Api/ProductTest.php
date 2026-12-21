@@ -64,11 +64,11 @@ final class ProductTest extends CatalogueTestCase
         $id = $this->productId('Stylo plume');
 
         $this->send('POST', '/api/products', $this->validProduct(), 'alice@example.com');
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
         $this->send('PUT', '/api/products/'.$id, $this->validProduct(), 'alice@example.com');
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
         $this->send('DELETE', '/api/products/'.$id, null, 'alice@example.com');
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
 
         self::assertSame(12, $this->countRows(Product::class));
     }
@@ -229,11 +229,11 @@ final class ProductTest extends CatalogueTestCase
     {
         // Neuf chiffres au plus : l'élément est cherché en base, qui répond « absent ».
         $this->send('GET', '/api/products/123456789');
-        $this->assertProblem(404, 'Not Found');
+        $this->assertProblem(404, 'Not Found', apiPlatformDebugTrace: true);
         $this->send('GET', '/api/products/0');
-        $this->assertProblem(404, 'Not Found');
+        $this->assertProblem(404, 'Not Found', apiPlatformDebugTrace: true);
         $this->send('DELETE', '/api/products/123456789', null, 'admin@example.com');
-        $this->assertProblem(404, 'Not Found');
+        $this->assertProblem(404, 'Not Found', apiPlatformDebugTrace: true);
         // Davantage ne tiendrait pas dans la colonne integer : refusé par le routeur, jamais une 500 de la base.
         $this->send('GET', '/api/products/99999999999');
         $this->assertProblemStatus(404);

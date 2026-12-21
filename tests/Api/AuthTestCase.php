@@ -113,7 +113,7 @@ abstract class AuthTestCase extends ApiTestCase
         self::assertSame($status, $body['status'] ?? null);
         self::assertSame($detail, $body['detail'] ?? null);
         // Jamais de « class ». Jamais de « trace », sauf dans un seul cas, à demander par son nom : une erreur rendue
-        // par API Platform (403, 404, 422 du catalogue) dans le noyau de test, qui est en debug ; en production
+        // par API Platform (403, 404, 409, 422 du catalogue) dans le noyau de test, qui est en debug ; en production
         // elle n'en a jamais (ProductionErrorsTest).
         self::assertArrayNotHasKey('class', $body);
         if (!$apiPlatformDebugTrace || !static::getContainer()->getParameter('kernel.debug')) {

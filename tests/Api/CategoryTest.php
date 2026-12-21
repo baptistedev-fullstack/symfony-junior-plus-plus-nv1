@@ -44,11 +44,11 @@ final class CategoryTest extends CatalogueTestCase
         $before = $this->countRows(Category::class);
 
         $this->send('POST', '/api/categories', ['name' => 'Bureau', 'slug' => 'bureau'], 'alice@example.com');
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
         $this->send('PUT', '/api/categories/'.$id, ['name' => 'Autre', 'slug' => 'autre'], 'alice@example.com');
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
         $this->send('DELETE', '/api/categories/'.$id, null, 'alice@example.com');
-        $this->assertProblem(403, 'Accès refusé.');
+        $this->assertProblem(403, 'Accès refusé.', apiPlatformDebugTrace: true);
 
         self::assertSame($before, $this->countRows(Category::class));
     }
@@ -132,7 +132,7 @@ final class CategoryTest extends CatalogueTestCase
 
         $this->send('DELETE', '/api/categories/'.$id, null, 'admin@example.com');
 
-        $this->assertProblem(409, 'La catégorie contient encore des produits.');
+        $this->assertProblem(409, 'La catégorie contient encore des produits.', apiPlatformDebugTrace: true);
         $this->send('GET', '/api/categories/'.$id);
         self::assertResponseStatusCodeSame(200);
         self::assertSame(12, $this->countRows(Product::class));
@@ -145,6 +145,6 @@ final class CategoryTest extends CatalogueTestCase
         $this->send('GET', '/api/categories/abc');
         $this->assertProblemStatus(404);
         $this->send('GET', '/api/categories/123456789');
-        $this->assertProblem(404, 'Not Found');
+        $this->assertProblem(404, 'Not Found', apiPlatformDebugTrace: true);
     }
 }
