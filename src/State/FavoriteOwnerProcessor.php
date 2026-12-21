@@ -8,6 +8,7 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use ApiPlatform\Validator\ValidatorInterface;
 use App\Entity\Favorite;
 use App\Entity\User;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -23,6 +24,8 @@ use Symfony\Component\Validator\ConstraintViolationList;
  * qu'un propriétaire nul et passe. La validation est donc rejouée ici, une fois le propriétaire fixé : un doublon
  * donne 422. Entre cette vérification et le flush, un ajout simultané du même produit peut gagner la course : la
  * contrainte unique de la base tranche, et sa violation, attrapée au flush, donne la même 422, jamais une 500.
+ * De même, un produit supprimé par un admin entre la validation (son IRI a été résolue) et le flush : la clé
+ * étrangère refuse l'INSERT, et sa violation donne une 422 sur « product », comme un produit inexistant.
  *
  * @implements ProcessorInterface<Favorite, Favorite>
  */
@@ -56,6 +59,10 @@ final readonly class FavoriteOwnerProcessor implements ProcessorInterface
             $duplicate = new ConstraintViolation(Favorite::DUPLICATE_MESSAGE, Favorite::DUPLICATE_MESSAGE, [], $data, 'product', $data->getProduct(), code: UniqueEntity::NOT_UNIQUE_ERROR);
 
             throw new ValidationException(new ConstraintViolationList([$duplicate]), previous: $exception);
+        } catch (ForeignKeyConstraintViolationException $exception) {
+            $missing = new ConstraintViolation(Favorite::MISSING_PRODUCT_MESSAGE, Favorite::MISSING_PRODUCT_MESSAGE, [], $data, 'product', null);
+
+            throw new ValidationException(new ConstraintViolationList([$missing]), previous: $exception);
         }
     }
 }

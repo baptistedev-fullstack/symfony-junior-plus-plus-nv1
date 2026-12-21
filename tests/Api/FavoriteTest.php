@@ -95,6 +95,8 @@ final class FavoriteTest extends CatalogueTestCase
         // Le même produit reste permis à un autre compte. Son identifiant suit directement le premier : le doublon a
         // été refusé par la validation (#[UniqueEntity]), sans INSERT ; un INSERT refusé par la base aurait consommé
         // un numéro de la séquence (la contrainte unique attrapée au flush n'est que le filet des ajouts simultanés).
+        // Hypothèse : rien d'autre n'insère dans « favorite » entre les deux POST. Vrai tant que la suite tourne en
+        // séquence ; des tests en parallèle sur la même base (paratest) casseraient cette assertion.
         self::assertSame($first + 1, $this->addFavorite('Stylo plume', self::BOB));
         self::assertSame(2, $this->countFavorites());
     }

@@ -41,6 +41,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 class Favorite
 {
     public const string DUPLICATE_MESSAGE = 'Ce produit est déjà dans vos favoris.';
+    public const string MISSING_PRODUCT_MESSAGE = 'Ce produit n\'existe plus.';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -49,6 +50,9 @@ class Favorite
     private ?int $id = null;
 
     // Sans côté inverse dans User : rien à exposer, rien à charger.
+    // Non initialisé jusqu'à FavoriteOwnerProcessor, qui le fixe avant de valider puis d'écrire : rien ne doit
+    // appeler getOwner() avant (une règle security_post_denormalize « object.getOwner() == user » sur le Post
+    // lèverait une Error, donc une 500) ; le contrôle d'accès passe par CurrentUserExtension.
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private User $owner;
