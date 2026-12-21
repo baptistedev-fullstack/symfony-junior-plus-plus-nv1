@@ -112,8 +112,29 @@ abstract class AuthTestCase extends ApiTestCase
         }
         self::assertSame($status, $body['status'] ?? null);
         self::assertSame($detail, $body['detail'] ?? null);
-        self::assertArrayNotHasKey('trace', $body);
-        self::assertArrayNotHasKey('class', $body);
+        // En mode debug (environnement de test), API Platform ajoute la trace de ses erreurs ; en production jamais
+        // (ProductionErrorsTest).
+        if (!static::getContainer()->getParameter('kernel.debug')) {
+            self::assertArrayNotHasKey('trace', $body);
+            self::assertArrayNotHasKey('class', $body);
+        }
+    }
+
+    /**
+     * Comme assertProblem(), pour les erreurs dont le détail est celui, en anglais, de Symfony ou d'API Platform
+     * (404, 405, 415…) : seuls le statut et le format sont vérifiés.
+     */
+    protected function assertProblemStatus(int $status): void
+    {
+        $response = $this->client->getResponse();
+        self::assertNotNull($response, 'Aucune requête envoyée.');
+        self::assertSame($status, $response->getStatusCode(), $response->getContent(false));
+        self::assertStringStartsWith('application/problem+json', $response->getHeaders(false)['content-type'][0] ?? '');
+        $body = $response->toArray(false);
+        self::assertSame($status, $body['status'] ?? null);
+        self::assertIsString($body['title'] ?? null);
+        self::assertIsString($body['detail'] ?? null);
+        self::assertNotSame('', $body['detail']);
     }
 
     /**

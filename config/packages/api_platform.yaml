@@ -1,7 +1,17 @@
 api_platform:
     title: API de catalogue
     version: 1.0.0
+    # Sans « json », seul JSON-LD est accepté (406 puis 415 pour application/json). Une collection en
+    # application/json est un tableau nu : ni totalItems ni liens de page.
+    # 404 et 405 du routeur (URL ou méthode sans opération) en application/problem+json comme les autres erreurs ;
+    # sans cela, Symfony les rend lui-même, avec « class » et, en dev, la trace.
+    handle_symfony_errors: true
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
     defaults:
         stateless: true
+        # Type invalide ou champ manquant : 422 avec une violation par champ, au lieu d'une 400 sur le premier.
+        collect_denormalization_errors: true
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']

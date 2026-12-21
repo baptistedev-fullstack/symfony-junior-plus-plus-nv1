@@ -29,3 +29,9 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    services:
+        # Les 400 attendues (page=abc, itemsPerPage=-1…) seraient écrites en « critical » sur la sortie de PHPUnit.
+        logger:
+            class: Psr\Log\NullLogger
