@@ -41,10 +41,18 @@ final class LoginThrottlingTest extends AuthTestCase
         self::assertNotNull($response);
         $retryAfter = $response->getHeaders(false)['retry-after'][0] ?? null;
 
-        // Fenêtre d'une minute : entre 1 et 60 secondes, en nombre entier.
+        // Fenêtre d'une minute qui vient de s'ouvrir : 60 secondes, 61 au plus avec l'arrondi, jamais moins que le délai réel.
         self::assertMatchesRegularExpression('/^\d+$/', (string) $retryAfter);
-        self::assertGreaterThanOrEqual(1, (int) $retryAfter);
-        self::assertLessThanOrEqual(60, (int) $retryAfter);
+        self::assertGreaterThanOrEqual(59, (int) $retryAfter);
+        self::assertLessThanOrEqual(61, (int) $retryAfter);
+
+        // Le délai suit le temps qui passe : le repli fixe (60) ou une valeur figée ne passeraient pas ce contrôle.
+        sleep(3);
+        $this->login('alice@example.com');
+        $this->assertProblem(429, 'Trop de tentatives de connexion. Réessayez dans une minute.');
+        $later = $this->client->getResponse()?->getHeaders(false)['retry-after'][0] ?? null;
+        self::assertGreaterThanOrEqual(56, (int) $later);
+        self::assertLessThanOrEqual(58, (int) $later);
     }
 
     public function testThrottledLoginLeavesTheValidAccessTokenWorking(): void

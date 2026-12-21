@@ -97,7 +97,7 @@ abstract class AuthTestCase extends ApiTestCase
     /**
      * La dernière réponse est une erreur application/problem+json, sans détail technique.
      */
-    protected function assertProblem(int $status, string $detail): void
+    protected function assertProblem(int $status, string $detail, bool $apiPlatformDebugTrace = false): void
     {
         $response = $this->client->getResponse();
         self::assertNotNull($response, 'Aucune requête envoyée.');
@@ -112,11 +112,12 @@ abstract class AuthTestCase extends ApiTestCase
         }
         self::assertSame($status, $body['status'] ?? null);
         self::assertSame($detail, $body['detail'] ?? null);
-        // En mode debug (environnement de test), API Platform ajoute la trace de ses erreurs ; en production jamais
-        // (ProductionErrorsTest).
-        if (!static::getContainer()->getParameter('kernel.debug')) {
+        // Jamais de « class ». Jamais de « trace », sauf dans un seul cas, à demander par son nom : une erreur rendue
+        // par API Platform (403, 404, 422 du catalogue) dans le noyau de test, qui est en debug ; en production
+        // elle n'en a jamais (ProductionErrorsTest).
+        self::assertArrayNotHasKey('class', $body);
+        if (!$apiPlatformDebugTrace || !static::getContainer()->getParameter('kernel.debug')) {
             self::assertArrayNotHasKey('trace', $body);
-            self::assertArrayNotHasKey('class', $body);
         }
     }
 

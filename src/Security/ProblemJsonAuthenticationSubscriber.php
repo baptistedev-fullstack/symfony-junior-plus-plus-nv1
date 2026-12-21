@@ -52,9 +52,8 @@ final class ProblemJsonAuthenticationSubscriber implements EventSubscriberInterf
 
     public function onRateLimitExceeded(RateLimitExceededEvent $event): void
     {
-        // getRetryAfter() est arrondi à la seconde supérieure, time() à l'inférieure : une seconde d'écart n'est que de l'arrondi
-        // (comme dans LoginThrottlingListener).
-        $seconds = max(1, $event->getRateLimit()->getRetryAfter()->getTimestamp() - time() - 1);
+        // Secondes restantes, arrondies au-dessus : jamais moins que le délai réel, un client qui attend autant n'est pas refusé.
+        $seconds = max(1, (int) ceil((float) $event->getRateLimit()->getRetryAfter()->format('U.u') - microtime(true)));
         $this->requestStack->getMainRequest()?->attributes->set(self::RETRY_AFTER_ATTRIBUTE, $seconds);
     }
 

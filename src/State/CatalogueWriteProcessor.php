@@ -60,7 +60,7 @@ final readonly class CatalogueWriteProcessor implements ProcessorInterface
         } catch (ForeignKeyConstraintViolationException) {
             throw new ConflictHttpException($data instanceof Category ? 'La catégorie contient encore des produits.' : 'La catégorie du produit n\'existe plus.');
         } catch (UniqueConstraintViolationException) {
-            throw new ConflictHttpException('Une catégorie porte déjà ce nom ou cet identifiant d\'URL.');
+            throw new ConflictHttpException($data instanceof Category ? 'Une catégorie porte déjà ce nom ou cet identifiant d\'URL.' : 'Un produit identique existe déjà.');
         }
     }
 }

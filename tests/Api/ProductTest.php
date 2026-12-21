@@ -200,6 +200,16 @@ final class ProductTest extends CatalogueTestCase
         self::assertSame(12, $this->countRows(Product::class));
     }
 
+    public function testCategoryIriBeyondNineDigitsIsRefused(): void
+    {
+        // Hors du motif des identifiants : l'IRI ne désigne aucune route, la base n'est jamais interrogée (jamais une 500).
+        $this->send('POST', '/api/products', ['category' => '/api/categories/99999999999'] + $this->validProduct(), 'admin@example.com');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('category', $this->client->getResponse()?->toArray(false)['violations'][0]['propertyPath'] ?? null);
+        self::assertSame(12, $this->countRows(Product::class));
+    }
+
     public function testPutOnlyChangesTheFieldsSent(): void
     {
         $id = $this->productId('Stylo plume');

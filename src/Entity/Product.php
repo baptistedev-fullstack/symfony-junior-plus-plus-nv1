@@ -22,7 +22,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Lecture publique ; écriture réservée à l'administrateur. Pas de PATCH : un PUT remplace le produit.
+ * Lecture publique ; écriture réservée à l'administrateur. Pas de PATCH, mais le PUT est partiel
+ * (`standard_put: false`, pour que `createdAt` ne soit pas réécrit) : les champs absents du corps gardent leur valeur.
  * Filtres déclarés par `parameters`, la forme qu'`api:upgrade-filter` produit à partir d'`#[ApiFilter]` ; la commande
  * laisse tous les champs triables : `properties` du tri est restreint à la main. 10 produits par page, 50 au plus.
  */

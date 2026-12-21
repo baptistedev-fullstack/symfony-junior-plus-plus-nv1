@@ -19,7 +19,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Lecture publique ; écriture réservée à l'administrateur (securityMessage : 403 en français dans tous les
- * environnements). Pas de PATCH : un PUT remplace la catégorie.
+ * environnements). Pas de PATCH, mais le PUT est partiel
+ * (`standard_put: false`) : les champs absents du corps gardent leur valeur.
  */
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[UniqueEntity(fields: ['name'], message: 'Une catégorie porte déjà ce nom.')]

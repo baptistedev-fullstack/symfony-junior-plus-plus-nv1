@@ -2,6 +2,10 @@
 
 namespace App\Tests\Api;
 
+use App\Entity\Category;
+use App\Entity\Product;
+use Symfony\Component\Clock\DatePoint;
+
 /**
  * Filtres, tri et pagination de GET /api/products, d'après les 12 produits de démonstration.
  */
@@ -75,8 +79,25 @@ final class ProductFilterTest extends CatalogueTestCase
         self::assertSame('Plaid en laine', $this->names(['order' => ['priceCents' => 'desc']])[0]);
         self::assertSame('Arrosoir en zinc', $this->names(['order' => ['name' => 'asc']])[0]);
         self::assertSame('Trousse en toile', $this->names(['order' => ['name' => 'desc']])[0]);
-        // createdAt est identique pour les 12 produits de démonstration : l'ordre précis n'est pas observable, la requête doit passer.
-        self::assertCount(10, $this->names(['order' => ['createdAt' => 'desc']]));
+    }
+
+    public function testSortByCreationDate(): void
+    {
+        // Les 12 produits de démonstration ont la même date : deux produits datés autrement la rendent observable.
+        $category = $this->entityManager()->find(Category::class, $this->categoryId('Jardin'));
+        self::assertNotNull($category);
+        $this->entityManager()->persist(new Product('Le plus ancien', $category, 100, 1, new DatePoint('2026-11-01 08:00:00 UTC')));
+        $this->entityManager()->persist(new Product('Le plus récent', $category, 100, 1, new DatePoint('2026-12-15 08:00:00 UTC')));
+        $this->entityManager()->flush();
+        $this->entityManager()->clear();
+
+        $newestFirst = $this->names(['order' => ['createdAt' => 'desc'], 'itemsPerPage' => 50]);
+        $oldestFirst = $this->names(['order' => ['createdAt' => 'asc'], 'itemsPerPage' => 50]);
+
+        self::assertSame('Le plus récent', $newestFirst[0]);
+        self::assertSame('Le plus ancien', $newestFirst[14 - 1]);
+        self::assertSame('Le plus ancien', $oldestFirst[0]);
+        self::assertSame('Le plus récent', $oldestFirst[14 - 1]);
     }
 
     public function testSortIsLimitedToDeclaredFields(): void
@@ -98,6 +119,8 @@ final class ProductFilterTest extends CatalogueTestCase
             ['priceCents' => ['bogus' => 3]],
             ['priceCents' => 'abc'],
             ['category' => '/api/categories/999999'],
+            // Plus de neuf chiffres : l'IRI n'est plus une route, elle ne doit jamais arriver à la base.
+            ['category' => '/api/categories/99999999999'],
             ['category' => '999999'],
             ['category' => 'abc'],
             ['category' => ['a', 'b']],
@@ -129,6 +152,7 @@ final class ProductFilterTest extends CatalogueTestCase
 
         // IRI inexistante : un filtre qui ne trouve rien, donc une liste vide.
         self::assertSame([], $this->names(['category' => '/api/categories/999999']));
+        self::assertSame([], $this->names(['category' => '/api/categories/99999999999']));
         // Un identifiant seul n'est pas une IRI : même résultat vide.
         self::assertSame([], $this->names(['category' => $this->categoryId('Cuisine')]));
         // Un nombre invalide dans une borne est ignoré : tous les produits.
@@ -183,10 +207,10 @@ final class ProductFilterTest extends CatalogueTestCase
 
     private function addProducts(int $count): void
     {
-        $category = $this->entityManager()->find(\App\Entity\Category::class, $this->categoryId('Jardin'));
+        $category = $this->entityManager()->find(Category::class, $this->categoryId('Jardin'));
         self::assertNotNull($category);
         for ($i = 1; $i <= $count; ++$i) {
-            $this->entityManager()->persist(new \App\Entity\Product('Extra '.$i, $category, 100, 1, new \Symfony\Component\Clock\DatePoint()));
+            $this->entityManager()->persist(new Product('Extra '.$i, $category, 100, 1, new DatePoint()));
         }
         $this->entityManager()->flush();
         $this->entityManager()->clear();
