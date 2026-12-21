@@ -1,0 +1,8 @@
+
+services:
+###> doctrine/doctrine-bundle ###
+  database:
+    # Port publié sur 127.0.0.1 seulement, choisi librement par Docker : `docker compose port database 5432` donne l'adresse.
+    ports:
+      - "127.0.0.1::5432"
+###< doctrine/doctrine-bundle ###
