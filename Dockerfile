@@ -6,7 +6,10 @@
 #
 # Les clés JWT ne sont jamais dans l'image (.dockerignore exclut config/jwt/*.pem) : docker/entrypoint.sh les crée
 # au démarrage du conteneur si elles manquent. En prod, il refuse de démarrer avec les secrets de dev du dépôt.
-FROM dunglas/frankenphp:1.13.5-php8.5.12-trixie
+# Base épinglée par digest (l'index multi-architecture) : une étiquette peut être repoussée, et l'image publiée par
+# le job publish serait alors construite sur une autre base que celle des contrôles. L'étiquette correspondante :
+# dunglas/frankenphp:1.13.5-php8.5.12-trixie
+FROM dunglas/frankenphp@sha256:7e73a27eb7712a5b4073b92f8f0dec91e9400138604b76cc791589faaa6a639c
 
 LABEL org.opencontainers.image.description="Image de formation (dev), pas une image de production" \
       org.opencontainers.image.licenses="MIT"

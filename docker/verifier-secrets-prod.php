@@ -2,7 +2,7 @@
 
 // Usage (dans le conteneur, depuis /app) : php docker/verifier-secrets-prod.php
 //
-// En prod (APP_ENV=prod), code 1 si APP_SECRET ou JWT_PASSPHRASE est vide, ou égal à une valeur écrite dans les
+// En prod (APP_ENV=prod, sans tenir compte de la casse ni des espaces autour), code 1 si APP_SECRET ou JWT_PASSPHRASE est vide, ou égal à une valeur écrite dans les
 // fichiers .env commités du dépôt (.env, .env.dev, .env.test) : ces valeurs de développement sont publiques. Hors
 // prod, code 0 sans rien vérifier. Les valeurs contrôlées sont celles que Symfony lira (variables du conteneur,
 // puis .env.local, puis .env).
@@ -15,7 +15,8 @@ $projet = dirname(__DIR__);
 $dotenv = new Dotenv();
 $dotenv->bootEnv($projet.'/.env');
 
-if ('prod' !== ($_SERVER['APP_ENV'] ?? null)) {
+$environnement = $_SERVER['APP_ENV'] ?? '';
+if (!is_string($environnement) || 'prod' !== strtolower(trim($environnement))) {
     exit(0);
 }
 

@@ -13,3 +13,6 @@ public/bundles
 .DS_Store
 .phpunit.cache
 .php-cs-fixer.cache
+# Copies d'iCloud (« .env.local 2 », « prod.decrypt.private 2.php »…) : elles échapperaient aux règles ci-dessus.
+* 2*
+**/* 2*

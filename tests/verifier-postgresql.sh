@@ -132,15 +132,25 @@ verifier "GET /api/me avec le nouveau JWT" "200 $compte" "$statut $(champ .email
 
 echo "== Dix rafraîchissements simultanés du même refresh token =="
 for n in 1 2 3 4 5 6 7 8 9 10; do
-  curl --silent --show-error --max-time 30 -o "$dossier/course-$n.json" -w '%{http_code}\n' -X POST \
+  curl --silent --show-error --max-time 30 -D "$dossier/course-$n.entetes" -o "$dossier/course-$n.json" -w '%{http_code}\n' -X POST \
     -H 'Content-Type: application/json' --data-binary "{\"refresh_token\":\"$refresh\"}" \
     "$api/api/auth/refresh" > "$dossier/course-$n.statut" 2> "$dossier/course-$n.erreur" &
 done
 wait
 statuts="$(cat "$dossier"/course-*.statut | sort | uniq -c | awk '{print $2 " x" $1}' | paste -sd ' ' -)"
 verifier "statuts des dix rafraîchissements" "200 x1 401 x9" "$statuts"
-detail="$(for f in "$dossier"/course-*.json; do jq -r 'select(.status == 401) | .detail' "$f"; done | sort -u)"
-verifier "message des refus" "Jeton de rafraîchissement invalide." "$detail"
+# Chaque refus compte, un par un : statut 401, Content-Type application/problem+json et detail attendu. Une 401 au
+# format par défaut de Gesdinet (application/json {"code","message"}) ou un corps illisible ne compte pas.
+refus=0
+for n in 1 2 3 4 5 6 7 8 9 10; do
+  type="$(grep -i '^content-type:' "$dossier/course-$n.entetes" 2> /dev/null | head -n 1 | sed 's/^[^:]*: *//' | cut -d ';' -f 1 | tr -d '\r')"
+  detail="$(jq -r '.detail' "$dossier/course-$n.json" 2> /dev/null)"
+  if [ "$(cat "$dossier/course-$n.statut")" = 401 ] && [ "$type" = application/problem+json ] \
+    && [ "$detail" = 'Jeton de rafraîchissement invalide.' ]; then
+    refus=$((refus + 1))
+  fi
+done
+verifier "refus en application/problem+json, detail « Jeton de rafraîchissement invalide. »" 9 "$refus"
 gagnant="$(grep -l '^200$' "$dossier"/course-*.statut)"
 refresh="$(jq -r .refresh_token "${gagnant%.statut}.json")"
 jwt="$(jq -r .token "${gagnant%.statut}.json")"

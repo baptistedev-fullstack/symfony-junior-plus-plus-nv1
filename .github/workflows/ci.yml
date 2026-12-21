@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# bash -eo pipefail : une commande en échec au milieu d'un tube fait échouer l'étape (le défaut, bash -e, l'ignore).
+defaults:
+  run:
+    shell: bash
+
 jobs:
   quality:
     runs-on: ubuntu-24.04
