@@ -19,13 +19,15 @@ use Symfony\Component\HttpFoundation\Response;
  * jamais de trace ni de nom de classe, et le 403 reste « Accès refusé. » en français. Le noyau de test est en
  * debug, où API Platform ajoute sa trace : seul ce test prouve qu'elle n'existe pas en production.
  *
- * Le noyau de production ouvre sa propre connexion : les comptes sont écrits pour de bon (#[SkipDatabaseRollback])
- * et supprimés avant et après chaque test.
+ * Le noyau de production ouvre sa propre connexion : les comptes (et le produit et le favori du test des favoris)
+ * sont écrits pour de bon (#[SkipDatabaseRollback]) et supprimés avant et après chaque test.
  */
 final class ProductionErrorsTest extends ApiTestCase
 {
     private const string USER = 'prod-user@example.com';
     private const string ADMIN = 'prod-admin@example.com';
+    private const string CATEGORY = 'Production';
+    private const string PRODUCT = 'Produit de production';
 
     private string $cacheDir = '';
     private string $databaseUrl = '';
@@ -33,7 +35,7 @@ final class ProductionErrorsTest extends ApiTestCase
     protected function setUp(): void
     {
         self::bootKernel();
-        $this->removeAccounts();
+        $this->removeTestData();
 
         // Un noyau de production ne reconstruit jamais son cache seul : un dossier neuf pour ce test, jamais obsolète,
         // partagé par ses requêtes (le limiteur de connexion y garde ses compteurs).
@@ -54,7 +56,7 @@ final class ProductionErrorsTest extends ApiTestCase
             while ($connection->isTransactionActive()) {
                 $connection->rollBack();
             }
-            $this->removeAccounts();
+            $this->removeTestData();
         }
         parent::tearDown();
     }
@@ -104,6 +106,31 @@ final class ProductionErrorsTest extends ApiTestCase
         }
         self::assertSame('Identifiants invalides.', json_decode((string) $badLogin->getContent(), true)['detail']);
         self::assertMatchesRegularExpression('/^\d+$/', (string) $throttled->headers->get('Retry-After'));
+    }
+
+    /**
+     * Le favori d'un autre compte : 404, au même corps, octet pour octet, qu'un identifiant qui n'existe pas. Rien ne
+     * dit qu'il existe.
+     */
+    #[SkipDatabaseRollback]
+    public function testSomeoneElsesFavoriteIsAPlain404InProduction(): void
+    {
+        $user = $this->createAccount(self::USER, []);
+        $admin = $this->createAccount(self::ADMIN, ['ROLE_ADMIN']);
+        $favoriteId = $this->createFavorite($admin);
+
+        $someoneElses = $this->request('GET', '/api/favorites/'.$favoriteId, null, $user);
+        $deleteSomeoneElses = $this->request('DELETE', '/api/favorites/'.$favoriteId, null, $user);
+        $missing = $this->request('GET', '/api/favorites/123456789', null, $user);
+        $deleteMissing = $this->request('DELETE', '/api/favorites/123456789', null, $user);
+
+        foreach ([$someoneElses, $deleteSomeoneElses, $missing, $deleteMissing] as $response) {
+            self::assertProblem($response, 404);
+        }
+        self::assertSame((string) $missing->getContent(), (string) $someoneElses->getContent());
+        self::assertSame((string) $deleteMissing->getContent(), (string) $deleteSomeoneElses->getContent());
+        self::assertSame((string) $missing->getContent(), (string) $deleteSomeoneElses->getContent());
+        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM favorite WHERE id = ?', [$favoriteId]));
     }
 
     private static function assertProblem(Response $response, int $status): void
@@ -167,9 +194,34 @@ final class ProductionErrorsTest extends ApiTestCase
         return $user;
     }
 
-    private function removeAccounts(): void
+    /**
+     * Un produit et le favori qu'en a fait $owner.
+     *
+     * @return int l'identifiant du favori
+     */
+    private function createFavorite(User $owner): int
     {
-        $this->connection()->executeStatement('DELETE FROM "user" WHERE email IN (?, ?)', [self::USER, self::ADMIN]);
+        $connection = $this->connection();
+        $connection->executeStatement('INSERT INTO category (name, slug) VALUES (?, ?)', [self::CATEGORY, 'production']);
+        $connection->executeStatement(
+            'INSERT INTO product (name, category_id, price_cents, stock, created_at, updated_at) SELECT ?, id, 100, 1, now(), now() FROM category WHERE name = ?',
+            [self::PRODUCT, self::CATEGORY],
+        );
+        $connection->executeStatement(
+            'INSERT INTO favorite (owner_id, product_id, created_at) SELECT ?, id, now() FROM product WHERE name = ?',
+            [$owner->getId(), self::PRODUCT],
+        );
+
+        return (int) $connection->fetchOne('SELECT id FROM favorite WHERE owner_id = ?', [$owner->getId()]);
+    }
+
+    private function removeTestData(): void
+    {
+        $connection = $this->connection();
+        // Les favoris suivent, par les clés étrangères ON DELETE CASCADE.
+        $connection->executeStatement('DELETE FROM product WHERE name = ?', [self::PRODUCT]);
+        $connection->executeStatement('DELETE FROM category WHERE name = ?', [self::CATEGORY]);
+        $connection->executeStatement('DELETE FROM "user" WHERE email IN (?, ?)', [self::USER, self::ADMIN]);
     }
 
     private function setDatabaseUrl(string $url): void
