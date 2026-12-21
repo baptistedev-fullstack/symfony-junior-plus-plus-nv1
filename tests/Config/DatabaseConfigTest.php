@@ -21,8 +21,13 @@ class DatabaseConfigTest extends KernelTestCase
     {
         $projectDir = self::getContainer()->getParameter('kernel.project_dir');
 
-        preg_match('/^DATABASE_URL=.*[?&]serverVersion=(\d+)/m', file_get_contents($projectDir.'/.env'), $env);
-        preg_match('/image:\s*postgres:\$\{POSTGRES_VERSION:-(\d+)\}-alpine/', file_get_contents($projectDir.'/compose.yaml'), $compose);
+        $dotenv = file_get_contents($projectDir.'/.env');
+        $composeFile = file_get_contents($projectDir.'/compose.yaml');
+        $this->assertIsString($dotenv);
+        $this->assertIsString($composeFile);
+
+        preg_match('/^DATABASE_URL=.*[?&]serverVersion=(\d+)/m', $dotenv, $env);
+        preg_match('/image:\s*postgres:\$\{POSTGRES_VERSION:-(\d+)\}-alpine/', $composeFile, $compose);
 
         $this->assertNotEmpty($env, 'serverVersion introuvable dans .env.');
         $this->assertNotEmpty($compose, 'Image postgres introuvable dans compose.yaml.');

@@ -34,6 +34,7 @@ final class AppFixturesTest extends KernelTestCase
         $this->assertCount(1, $admins);
         $this->assertCount(4, $this->entityManager->getRepository(Category::class)->findAll());
         $this->assertCount(12, $products);
+        $this->assertNotEmpty($prices);
         $this->assertCount(1, $outOfStock);
         $this->assertSame(490, min($prices));
         $this->assertSame(8900, max($prices));
