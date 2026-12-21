@@ -19,5 +19,13 @@ services:
     App\:
         resource: '../src/'
 
+    # L'authentificateur JWT du pare-feu « api » (security.yaml, jwt.authenticator) : celui de Lexik, sauf pour la
+    # déconnexion. Lexik en fait une définition enfant et y met le fournisseur d'utilisateurs du pare-feu.
+    App\Security\LogoutTolerantJwtAuthenticator:
+        parent: lexik_jwt_authentication.security.jwt_authenticator
+        abstract: true
+        autowire: false
+        autoconfigure: false
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

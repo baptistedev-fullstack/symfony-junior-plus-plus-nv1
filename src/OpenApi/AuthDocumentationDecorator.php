@@ -16,7 +16,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
  * mais personne ne documente la déconnexion (une route sans contrôleur, servie par le pare-feu) ni GET /api/me
  * (un contrôleur Symfony, hors des ressources API Platform) : ce décorateur les ajoute, avec les 401 en problem+json.
  */
-#[AsDecorator(decorates: 'api_platform.openapi.factory')]
+// Priorité −50 : à l'extérieur des décorateurs de Lexik (0, qui ajoute la connexion) et de Gesdinet (−25), pour
+// trouver l'opération de connexion déjà en place.
+#[AsDecorator(decorates: 'api_platform.openapi.factory', priority: -50)]
 final readonly class AuthDocumentationDecorator implements OpenApiFactoryInterface
 {
     private const string TAG = 'Login Check';
@@ -37,7 +39,9 @@ final readonly class AuthDocumentationDecorator implements OpenApiFactoryInterfa
         $loginPost = $login?->getPost();
         if (null !== $login && null !== $loginPost) {
             $paths->addPath('/api/auth/login', $login->withPost(
-                $loginPost->addResponse(self::problem('Identifiants invalides (même réponse pour un compte inconnu).'), 401),
+                $loginPost
+                    ->addResponse(self::problem('Identifiants invalides (même réponse pour un compte inconnu).'), 401)
+                    ->addResponse(self::problem('Trop de tentatives de connexion (5 par minute pour un courriel et une adresse IP).'), 429),
             ));
         }
 

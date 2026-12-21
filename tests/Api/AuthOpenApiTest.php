@@ -13,6 +13,7 @@ final class AuthOpenApiTest extends AuthTestCase
             self::assertIsArray($doc['paths'][$path]['post'] ?? null, $path.' : POST non documenté.');
         }
         self::assertResponsesDocumented(['204', '400'], $doc['paths']['/api/auth/logout']['post']);
+        self::assertResponsesDocumented(['200', '401', '429'], $doc['paths']['/api/auth/login']['post']);
 
         $me = $doc['paths']['/api/me']['get'] ?? null;
         self::assertIsArray($me, '/api/me : GET non documenté.');

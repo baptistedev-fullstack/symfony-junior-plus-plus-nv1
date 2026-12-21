@@ -2,6 +2,8 @@
 
 namespace App\Tests\Api;
 
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+
 final class LogoutTest extends AuthTestCase
 {
     public function testLogoutRevokesTheRefreshToken(): void
@@ -28,6 +30,46 @@ final class LogoutTest extends AuthTestCase
         // Le JWT n'a pas expiré, mais il est dans la liste de blocage depuis la déconnexion.
         $this->client->request('GET', '/api/me', ['auth_bearer' => $login['token']]);
         $this->assertProblem(401, 'Jeton d\'accès invalide.');
+    }
+
+    public function testLogoutWithAnExpiredAccessTokenStillRevokesTheRefreshToken(): void
+    {
+        $login = $this->login('alice@example.com');
+        // Même artifice que LoginTest::testExpiredTokenIs401 : le JWT de la session, 901 s plus tard.
+        $issuedAt = time() - 901;
+        $expired = static::getContainer()->get(JWTTokenManagerInterface::class)
+            ->createFromPayload($this->user('alice@example.com'), ['iat' => $issuedAt, 'exp' => $issuedAt + 900]);
+
+        $response = $this->logout(['refresh_token' => $login['refresh_token']], $expired);
+
+        self::assertSame(204, $response->getStatusCode(), $response->getContent(false));
+        $this->refresh($login['refresh_token']);
+        $this->assertProblem(401, 'Jeton de rafraîchissement invalide.');
+    }
+
+    public function testLogoutWithATamperedAccessTokenStillRevokesTheRefreshToken(): void
+    {
+        $login = $this->login('alice@example.com');
+
+        $response = $this->logout(['refresh_token' => $login['refresh_token']], $login['token'].'x');
+
+        self::assertSame(204, $response->getStatusCode(), $response->getContent(false));
+        $this->refresh($login['refresh_token']);
+        $this->assertProblem(401, 'Jeton de rafraîchissement invalide.');
+    }
+
+    public function testLogoutWithASpentRefreshTokenRevokesTheFamily(): void
+    {
+        $first = $this->login('alice@example.com')['refresh_token'];
+        $second = $this->refresh($first)['refresh_token'];
+        self::assertIsString($second);
+
+        // R1 a déjà été échangé : le présenter à la déconnexion est un rejeu, traité comme au rafraîchissement.
+        $response = $this->logout(['refresh_token' => $first]);
+        self::assertSame(204, $response->getStatusCode());
+
+        $this->refresh($second);
+        $this->assertProblem(401, 'Jeton de rafraîchissement invalide.');
     }
 
     public function testLogoutOfAnotherDeviceKeepsThisOne(): void

@@ -9,6 +9,7 @@ use Lexik\Bundle\JWTAuthenticationBundle\Events;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
 /**
@@ -23,7 +24,8 @@ final class ProblemJsonAuthenticationSubscriber implements EventSubscriberInterf
     public static function getSubscribedEvents(): array
     {
         return [
-            // Connexion refusée (json_login) : mauvais mot de passe ou compte inconnu, sans les distinguer.
+            // Connexion refusée (json_login) : mauvais mot de passe ou compte inconnu, sans les distinguer ;
+            // ou trop de tentatives (login_throttling).
             Events::AUTHENTICATION_FAILURE => 'onLoginFailure',
             // Pas de JWT sur une route qui en exige un (point d'entrée du pare-feu).
             Events::JWT_NOT_FOUND => 'onJwtNotFound',
@@ -39,6 +41,13 @@ final class ProblemJsonAuthenticationSubscriber implements EventSubscriberInterf
 
     public function onLoginFailure(AuthenticationFailureEvent $event): void
     {
+        if ($event->getException() instanceof TooManyLoginAttemptsAuthenticationException) {
+            // Pas une 401 : de nouveaux identifiants n'y changeraient rien, il faut attendre.
+            $event->setResponse(self::problem(Response::HTTP_TOO_MANY_REQUESTS, 'Trop de requêtes', 'Trop de tentatives de connexion. Réessayez dans une minute.'));
+
+            return;
+        }
+
         $event->setResponse(self::unauthorized('Identifiants invalides.'));
     }
 

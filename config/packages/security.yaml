@@ -26,9 +26,16 @@ security:
                 password_path: password
                 success_handler: lexik_jwt_authentication.handler.authentication_success
                 failure_handler: lexik_jwt_authentication.handler.authentication_failure
+            # 5 tentatives de connexion par minute pour un même courriel depuis une même adresse IP (et 25 par IP,
+            # tous courriels confondus) ; au-delà, 429. Une connexion réussie remet le compteur du courriel à zéro.
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
             # Obligatoire avec plusieurs authentificateurs : une requête sans jeton reçoit la 401 de Lexik.
             entry_point: jwt
-            jwt: ~
+            # Celui de Lexik, sauf pour la déconnexion, qui ne dépend pas de la validité du JWT (voir la classe).
+            jwt:
+                authenticator: App\Security\LogoutTolerantJwtAuthenticator
             refresh_jwt:
                 check_path: /api/auth/refresh
             # Un nom de route, déclarée en POST seulement dans config/routes/auth.yaml : avec un chemin, Symfony
