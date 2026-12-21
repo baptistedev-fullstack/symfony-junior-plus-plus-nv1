@@ -185,20 +185,26 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
-      # sha-<7 premiers caractères du commit> et latest. Le label relie le paquet GHCR au dépôt.
+      # sha-<7 premiers caractères du commit> et dev, jamais latest : c'est une image de formation (dev), pas une
+      # image de production (le Dockerfile le dit aussi dans org.opencontainers.image.description). Le label source
+      # relie le paquet GHCR au dépôt ; title, url, vendor et version remplacent ceux hérités de l'image FrankenPHP.
       - name: Construire l'image
         run: |
           docker build \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.title=symfony-junior-plus-plus-nv1" \
+            --label "org.opencontainers.image.url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.vendor=$GITHUB_REPOSITORY_OWNER" \
+            --label "org.opencontainers.image.version=sha-${GITHUB_SHA::7}" \
             --tag "$IMAGE:sha-${GITHUB_SHA::7}" \
-            --tag "$IMAGE:latest" \
+            --tag "$IMAGE:dev" \
             .
 
       - name: Envoyer l'image
         run: |
           docker push "$IMAGE:sha-${GITHUB_SHA::7}"
-          docker push "$IMAGE:latest"
+          docker push "$IMAGE:dev"
 
       - name: Se déconnecter de GHCR
         if: always()

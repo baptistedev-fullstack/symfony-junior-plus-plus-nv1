@@ -7,8 +7,10 @@
 #
 # Il lance l'image du service app (docker compose up app doit avoir tourné) dans un conteneur jetable, avec
 # APP_ENV=prod, APP_DEBUG=0 et FrankenPHP en mode worker (un seul worker), sur 127.0.0.1:8081, branché sur la base
-# du service database. Sans montage du projet : l'image ne contient aucune clé JWT (vérifié avant le démarrage), le
-# conteneur crée les siennes. Puis, par curl : connexion de bob, rafraîchissement, réutilisation du premier refresh
+# du service database, avec un APP_SECRET et une JWT_PASSPHRASE aléatoires. Sans montage du projet : l'image ne
+# contient aucune clé JWT (vérifié avant le démarrage), le conteneur crée les siennes, sous l'utilisateur sans
+# privilège de l'image. Avant, un premier conteneur de prod lancé avec la phrase de passe de dev du dépôt doit
+# refuser de démarrer. Puis, par curl : connexion de bob, rafraîchissement, réutilisation du premier refresh
 # token (401), une 403, une 404, une 405 et une 422, déconnexion (204), l'ancien JWT refusé (401), et le contrat
 # OpenAPI. Chaque erreur est en application/problem+json, avec son statut et son detail, sans trace ni class.
 #
@@ -39,6 +41,11 @@ echec() {
   exit 1
 }
 
+verifier() {
+  [ "$3" = "$2" ] || echec "$1" "attendu : $2" "reçu    : $3"
+  echo "OK : $1 -> $2"
+}
+
 # « < /dev/null » : sans lui, docker compose exec lirait l'entrée du script.
 sql() {
   docker compose exec -T database psql -U "${POSTGRES_USER:-app}" -d "${POSTGRES_DB:-app}" -v ON_ERROR_STOP=1 -qtA -c "$1" < /dev/null
@@ -49,10 +56,11 @@ nettoyer() {
   code=$?
   trap '' INT TERM HUP
   trap - EXIT
+  [ -z "${refus:-}" ] || docker rm -f -v "$refus" > /dev/null 2>&1
   if [ -n "$conteneur" ]; then
     # Après un échec, les journaux du serveur en prod aident à comprendre (ils ne contiennent aucun jeton).
     [ "$code" -eq 0 ] || { echo "--- journaux de $conteneur" >&2; docker logs --tail 40 "$conteneur" >&2 2>&1; }
-    docker rm -f "$conteneur" > /dev/null || { echo "ÉCHEC : le conteneur $conteneur n'a pas pu être supprimé." >&2; [ "$code" -ne 0 ] || code=1; }
+    docker rm -f -v "$conteneur" > /dev/null || { echo "ÉCHEC : le conteneur $conteneur n'a pas pu être supprimé." >&2; [ "$code" -ne 0 ] || code=1; }
   fi
   if [ -n "$dernier_jeton" ]; then
     sql "DELETE FROM refresh_tokens WHERE username = '$compte' AND id > $dernier_jeton" > /dev/null \
@@ -71,12 +79,13 @@ app="$(docker compose ps -q app)"
 [ -n "$app" ] || echec "le service app ne tourne pas : lancez d'abord docker compose up -d --wait."
 image="$(docker inspect --format '{{.Config.Image}}' "$app")" || echec "l'image du service app est introuvable."
 reseau="$(docker inspect --format '{{range $nom, $r := .NetworkSettings.Networks}}{{$nom}} {{end}}' "$app" | cut -d ' ' -f 1)"
-# La même base et la même phrase de passe que le service app : on les reprend plutôt que de les recopier ici.
+# La même base que le service app : on reprend son adresse plutôt que de la recopier ici. Sa phrase de passe JWT
+# est celle de dev (.env) : elle sert seulement à prouver que la prod la refuse.
 environnement="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$app")"
 base="$(printf '%s\n' "$environnement" | sed -n 's/^DATABASE_URL=//p')"
-phrase="$(printf '%s\n' "$environnement" | sed -n 's/^JWT_PASSPHRASE=//p')"
+phrase_dev="$(printf '%s\n' "$environnement" | sed -n 's/^JWT_PASSPHRASE=//p')"
 [ -n "$base" ] || echec "DATABASE_URL est absente du service app."
-[ -n "$phrase" ] || echec "JWT_PASSPHRASE est absente du service app."
+[ -n "$phrase_dev" ] || echec "JWT_PASSPHRASE est absente du service app."
 
 # L'image elle-même, sans passer par l'entrée qui crée les clés : aucune clé JWT ne doit y être.
 cles="$(docker run --rm --entrypoint sh "$image" -c 'find /app -name "*.pem" | sort | paste -sd " " -')" \
@@ -87,14 +96,37 @@ verifier_cles() {
 }
 verifier_cles
 
+aleatoire() {
+  od -An -N16 -tx1 /dev/urandom | tr -d ' \n'
+}
+
+# La prod refuse de démarrer avec la phrase de passe de dev du dépôt (docker/verifier-secrets-prod.php) : le
+# conteneur doit s'arrêter seul, en erreur, avec le message. 30 secondes au plus, puis il est supprimé.
+refus="$(docker inspect --format '{{.Name}}' "$app" | tr -d '/')-refus"
+docker rm -f -v "$refus" > /dev/null 2>&1
+docker run --detach --name "$refus" --network "$reseau" --env APP_ENV=prod --env APP_DEBUG=0 --env "APP_SECRET=$(aleatoire)" \
+  --env "DATABASE_URL=$base" --env "JWT_PASSPHRASE=$phrase_dev" "$image" > /dev/null || echec "le conteneur du refus n'a pas été lancé."
+for _ in $(seq 1 30); do
+  [ "$(docker inspect --format '{{.State.Running}}' "$refus")" = false ] && break
+  sleep 1
+done
+etat="$(docker inspect --format '{{.State.Running}} {{.State.ExitCode}}' "$refus")"
+journal="$(docker logs "$refus" 2>&1)"
+docker rm -f -v "$refus" > /dev/null
+verifier "prod avec la phrase de passe de dev : arrêt en erreur" "false 1" "$etat"
+case "$journal" in
+  *'JWT_PASSPHRASE vaut la valeur de développement du dépôt'*) echo "OK : prod avec la phrase de passe de dev : message de refus" ;;
+  *) echec "prod avec la phrase de passe de dev : message de refus" "attendu : JWT_PASSPHRASE vaut la valeur de développement du dépôt" "reçu    : $journal" ;;
+esac
+
 dernier_jeton="$(sql 'SELECT COALESCE(MAX(id), 0) FROM refresh_tokens')" || echec "la base n'a pas répondu."
 
 # Nom fixe : un conteneur laissé par un lancement interrompu est remplacé, et le port 8081 libéré.
 nom="$(docker inspect --format '{{.Name}}' "$app" | tr -d '/')-prod"
-docker rm -f "$nom" > /dev/null 2>&1
+docker rm -f -v "$nom" > /dev/null 2>&1
 conteneur="$(docker run --detach --name "$nom" --network "$reseau" --publish 127.0.0.1:8081:80 \
-  --env APP_ENV=prod --env APP_DEBUG=0 --env "APP_SECRET=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" \
-  --env "DATABASE_URL=$base" --env "JWT_PASSPHRASE=$phrase" \
+  --env APP_ENV=prod --env APP_DEBUG=0 --env "APP_SECRET=$(aleatoire)" \
+  --env "DATABASE_URL=$base" --env "JWT_PASSPHRASE=$(aleatoire)" \
   --env 'FRANKENPHP_CONFIG=worker ./public/index.php 1' \
   "$image")" || echec "le conteneur de prod n'a pas démarré."
 conteneur="$nom"
@@ -102,6 +134,10 @@ conteneur="$nom"
 # Le temps que les clés soient créées et que le worker démarre : les premiers essais échouent, sans rien afficher.
 curl --silent --retry 20 --retry-delay 2 --retry-all-errors --max-time 10 -o /dev/null "$api/api/products" \
   || echec "$api ne répond pas."
+
+verifier "utilisateur du serveur, sans privilège" "app" "$(docker exec "$conteneur" id -un)"
+verifier "clés JWT créées au démarrage par le conteneur" "/app/config/jwt/private.pem /app/config/jwt/public.pem" \
+  "$(docker exec "$conteneur" sh -c 'find /app -name "*.pem" | sort | paste -sd " " -')"
 
 # requete <méthode> <chemin> [corps JSON] [JWT] -> statut dans $statut, en-têtes et corps dans $dossier.
 requete() {
@@ -120,11 +156,6 @@ entete() {
 
 champ() {
   jq -r "$1" "$dossier/corps" 2> /dev/null || echo "(corps illisible : $(head -c 200 "$dossier/corps"))"
-}
-
-verifier() {
-  [ "$3" = "$2" ] || echec "$1" "attendu : $2" "reçu    : $3"
-  echo "OK : $1 -> $2"
 }
 
 # probleme <libellé> <statut> <detail> : la dernière réponse est un problème complet, sans débogage.
