@@ -30,6 +30,23 @@ final class LoginThrottlingTest extends AuthTestCase
         $this->assertProblem(429, 'Trop de tentatives de connexion. Réessayez dans une minute.');
     }
 
+    public function testThrottledLoginTellsHowManySecondsToWait(): void
+    {
+        for ($i = 0; $i < 6; ++$i) {
+            $this->login('alice@example.com', 'mauvais');
+        }
+        $this->assertProblem(429, 'Trop de tentatives de connexion. Réessayez dans une minute.');
+
+        $response = $this->client->getResponse();
+        self::assertNotNull($response);
+        $retryAfter = $response->getHeaders(false)['retry-after'][0] ?? null;
+
+        // Fenêtre d'une minute : entre 1 et 60 secondes, en nombre entier.
+        self::assertMatchesRegularExpression('/^\d+$/', (string) $retryAfter);
+        self::assertGreaterThanOrEqual(1, (int) $retryAfter);
+        self::assertLessThanOrEqual(60, (int) $retryAfter);
+    }
+
     public function testThrottledLoginLeavesTheValidAccessTokenWorking(): void
     {
         $jwt = $this->bearer('alice@example.com');

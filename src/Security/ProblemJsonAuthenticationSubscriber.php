@@ -8,7 +8,9 @@ use Lexik\Bundle\JWTAuthenticationBundle\Event\AuthenticationFailureEvent;
 use Lexik\Bundle\JWTAuthenticationBundle\Events;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\Event\RateLimitExceededEvent;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
@@ -21,12 +23,21 @@ final class ProblemJsonAuthenticationSubscriber implements EventSubscriberInterf
 {
     public const string TITLE_401 = 'Authentification requise';
 
+    /** Attribut de la requête : délai avant le prochain essai, en secondes, posé au refus du limiteur. */
+    private const string RETRY_AFTER_ATTRIBUTE = '_login_retry_after';
+
+    public function __construct(private readonly RequestStack $requestStack)
+    {
+    }
+
     public static function getSubscribedEvents(): array
     {
         return [
             // Connexion refusée (json_login) : mauvais mot de passe ou compte inconnu, sans les distinguer ;
             // ou trop de tentatives (login_throttling).
             Events::AUTHENTICATION_FAILURE => 'onLoginFailure',
+            // Le limiteur dit quand réessayer ; l'exception de Symfony ne le porte pas (minutes, arrondies).
+            RateLimitExceededEvent::class => 'onRateLimitExceeded',
             // Pas de JWT sur une route qui en exige un (point d'entrée du pare-feu).
             Events::JWT_NOT_FOUND => 'onJwtNotFound',
             // JWT mal signé, illisible, bloqué par la déconnexion, ou dont le compte n'existe plus.
@@ -39,11 +50,22 @@ final class ProblemJsonAuthenticationSubscriber implements EventSubscriberInterf
         ];
     }
 
+    public function onRateLimitExceeded(RateLimitExceededEvent $event): void
+    {
+        // getRetryAfter() est arrondi à la seconde supérieure, time() à l'inférieure : une seconde d'écart n'est que de l'arrondi
+        // (comme dans LoginThrottlingListener).
+        $seconds = max(1, $event->getRateLimit()->getRetryAfter()->getTimestamp() - time() - 1);
+        $this->requestStack->getMainRequest()?->attributes->set(self::RETRY_AFTER_ATTRIBUTE, $seconds);
+    }
+
     public function onLoginFailure(AuthenticationFailureEvent $event): void
     {
         if ($event->getException() instanceof TooManyLoginAttemptsAuthenticationException) {
             // Pas une 401 : de nouveaux identifiants n'y changeraient rien, il faut attendre.
-            $event->setResponse(self::problem(Response::HTTP_TOO_MANY_REQUESTS, 'Trop de requêtes', 'Trop de tentatives de connexion. Réessayez dans une minute.'));
+            $response = self::problem(Response::HTTP_TOO_MANY_REQUESTS, 'Trop de requêtes', 'Trop de tentatives de connexion. Réessayez dans une minute.');
+            // RFC 6585 : combien de secondes attendre. Au moins une, même si la fenêtre se ferme à l'instant.
+            $response->headers->set('Retry-After', (string) $this->requestStack->getMainRequest()?->attributes->get(self::RETRY_AFTER_ATTRIBUTE, 60));
+            $event->setResponse($response);
 
             return;
         }

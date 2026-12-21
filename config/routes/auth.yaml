@@ -1,5 +1,5 @@
-# Routes des trois points d'entrée d'authentification. Aucun contrôleur : le pare-feu « api » répond avant
-# (json_login, refresh_jwt, logout), mais la route doit exister, sinon le routeur répond 404 avant le pare-feu.
+# Routes des trois points d'entrée d'authentification. Aucun contrôleur : les pare-feux « login » (json_login) et
+# « api » (refresh_jwt, logout) répondent avant, mais la route doit exister, sinon le routeur répond 404 avant le pare-feu.
 api_auth_login:
     path: /api/auth/login
     methods: [POST]
