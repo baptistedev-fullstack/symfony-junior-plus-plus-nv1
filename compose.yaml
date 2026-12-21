@@ -3,6 +3,29 @@ name: junior-plus-plus-nv1
 
 
 services:
+  app:
+    # Le nom de l'image construite. tests/verifier-api.sh ne le recopie pas : il le lit sur le conteneur app (docker inspect).
+    image: ${COMPOSE_PROJECT_NAME}-app
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-16}&charset=utf8"
+      # La phrase de passe des clés JWT vient de l'environnement de la machine (« JWT_PASSPHRASE=… docker compose up -d ») ;
+      # sinon, de la valeur de développement de .env, que Docker Compose lit aussi. Définie ici, elle passe avant
+      # le .env.local monté dans /app : Symfony ne remplace jamais une vraie variable. Des clés déjà créées avec une
+      # autre phrase de passe ne se lisent plus : supprimez config/jwt/*.pem, le conteneur en recrée au démarrage.
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?JWT_PASSPHRASE est vide}
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/vendor
+      - /app/var
+      - caddy_data:/data
+      - caddy_config:/config
+
 ###> doctrine/doctrine-bundle ###
   database:
     image: postgres:${POSTGRES_VERSION:-16}-alpine
@@ -26,3 +49,5 @@ volumes:
 ###> doctrine/doctrine-bundle ###
   database_data:
 ###< doctrine/doctrine-bundle ###
+  caddy_data:
+  caddy_config:

@@ -31,6 +31,11 @@
         <include>
             <directory>src</directory>
         </include>
+        <!-- Générées par make:migration et jouées par doctrine:migrations:migrate (CI, puis schema:validate), jamais
+             par les tests : elles ne comptent pas dans la couverture. -->
+        <exclude>
+            <directory>src/Migrations</directory>
+        </exclude>
 
         <deprecationTrigger>
             <method>Doctrine\Deprecations\Deprecation::trigger</method>

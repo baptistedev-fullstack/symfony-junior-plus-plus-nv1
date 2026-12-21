@@ -1,0 +1,15 @@
+.git
+.github
+.env.local
+.env.local.php
+.env.*.local
+config/secrets/**/*.decrypt.private.php
+# Les clés JWT ne vont jamais dans l'image : le conteneur crée les siennes au démarrage.
+config/jwt/*.pem
+var
+vendor
+# Recréé dans l'image par assets:install (composer install) ; ici, des copies « … 2 » d'iCloud peuvent traîner.
+public/bundles
+.DS_Store
+.phpunit.cache
+.php-cs-fixer.cache
