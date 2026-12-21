@@ -13,8 +13,13 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class LogoutTolerantJwtAuthenticator extends JWTAuthenticator
 {
+    /**
+     * Nom de la route de déconnexion, déclarée dans config/routes/auth.yaml et citée par security.yaml (logout.path).
+     */
+    public const string LOGOUT_ROUTE = 'api_auth_logout';
+
     public function supports(Request $request): bool
     {
-        return 'api_auth_logout' !== $request->attributes->get('_route') && true === parent::supports($request);
+        return self::LOGOUT_ROUTE !== $request->attributes->get('_route') && true === parent::supports($request);
     }
 }

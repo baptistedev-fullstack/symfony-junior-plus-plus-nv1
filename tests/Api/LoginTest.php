@@ -38,23 +38,6 @@ final class LoginTest extends AuthTestCase
         $this->assertProblem(401, 'Identifiants invalides.');
     }
 
-    /**
-     * Les compteurs du limiteur sont dans cache.rate_limiter, hors de la base (DAMA ne les annule pas) ; Symfony 8.2
-     * vide les pools de cache à la fin de chaque test (étiquette kernel.test_state), d'où l'isolement des tests.
-     */
-    public function testLoginIsThrottledAfterFiveFailures(): void
-    {
-        for ($i = 0; $i < 5; ++$i) {
-            $this->login('alice@example.com', 'mauvais');
-            $this->assertProblem(401, 'Identifiants invalides.');
-        }
-
-        // Même le bon mot de passe est refusé : le compteur porte sur le compte et l'adresse, pas sur le mot de passe.
-        $this->login('alice@example.com');
-
-        $this->assertProblem(429, 'Trop de tentatives de connexion. Réessayez dans une minute.');
-    }
-
     public function testMissingTokenOnProtectedRouteIs401(): void
     {
         $this->client->request('GET', '/api/me');

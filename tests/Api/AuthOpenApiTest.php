@@ -14,10 +14,13 @@ final class AuthOpenApiTest extends AuthTestCase
         }
         self::assertResponsesDocumented(['204', '400'], $doc['paths']['/api/auth/logout']['post']);
         self::assertResponsesDocumented(['200', '401', '429'], $doc['paths']['/api/auth/login']['post']);
+        self::assertProblemsDocumented(['401', '429'], $doc['paths']['/api/auth/login']['post']);
+        self::assertProblemsDocumented(['400'], $doc['paths']['/api/auth/logout']['post']);
 
         $me = $doc['paths']['/api/me']['get'] ?? null;
         self::assertIsArray($me, '/api/me : GET non documenté.');
         self::assertResponsesDocumented(['200', '401'], $me);
+        self::assertProblemsDocumented(['401'], $me);
         self::assertSame([['JWT' => []]], $me['security'] ?? null);
 
         self::assertSame(
@@ -35,6 +38,21 @@ final class AuthOpenApiTest extends AuthTestCase
         self::assertIsArray($operation['responses'] ?? null);
         foreach ($statuses as $status) {
             self::assertArrayHasKey($status, $operation['responses']);
+        }
+    }
+
+    /**
+     * Ces réponses sont décrites en application/problem+json, comme l'API les rend.
+     *
+     * @param list<string> $statuses
+     * @param array<mixed> $operation
+     */
+    private static function assertProblemsDocumented(array $statuses, array $operation): void
+    {
+        foreach ($statuses as $status) {
+            $content = $operation['responses'][$status]['content'] ?? null;
+            self::assertIsArray($content, $status.' : aucun contenu documenté.');
+            self::assertSame(['application/problem+json'], array_keys($content), $status);
         }
     }
 }

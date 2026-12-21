@@ -17,7 +17,11 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * à la déconnexion, un refresh token déjà échangé est seulement « déjà invalide », et la famille qui en descend
  * survit. Présenter un jeton dépensé est pourtant le même signal ici : quelqu'un d'autre a pu l'échanger avant.
  * Même registre (jetons dépensés), même révocation (toute la famille), même événement que l'authentificateur
- * de Gesdinet, dont le détecteur est marqué @internal et ne peut pas être réutilisé tel quel.
+ * de Gesdinet, dont le détecteur est marqué @internal et ne peut pas être réutilisé tel quel : la révocation
+ * ci-dessous recopie RefreshTokenReuseDetector::revokeTheChain(), à relire à chaque mise à jour de Gesdinet.
+ *
+ * Dépend de reuse_detection (gesdinet_jwt_refresh_token.yaml) : le service du registre des jetons dépensés n'existe
+ * que si l'option est activée. La désactiver sans retirer cette classe empêche le conteneur de compiler.
  */
 #[AsEventListener(event: LogoutEvent::class, priority: 8)]
 final readonly class LogoutReuseDetectionListener
