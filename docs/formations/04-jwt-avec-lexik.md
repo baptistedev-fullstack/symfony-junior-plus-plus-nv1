@@ -182,7 +182,7 @@ Lexik et Gesdinet répondent par défaut `{"code": 401, "message": "Invalid JWT 
 
 Le `title` est `Authentification requise`. L'en-tête `WWW-Authenticate` est exigé par HTTP pour une 401 ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-401-unauthorized)) ; `error="invalid_token"` ([RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3.1)) dit au client que le jeton présenté ne va pas, et qu'il doit en obtenir un autre.
 
-**Un mauvais mot de passe et un courriel inconnu donnent la même réponse.** Sinon, l'API dirait à un inconnu quels courriels ont un compte. `testUnknownEmailGivesTheSameAnswer` le vérifie.
+**Un mauvais mot de passe et un courriel inconnu donnent la même réponse.** Sinon, l'API dirait à un inconnu quels courriels ont un compte. `testUnknownEmailGivesTheSameAnswer` le vérifie. C'est le même statut et le même corps : le temps de réponse n'est ni égalisé ni mesuré dans ce projet, et un attaquant patient pourrait en tirer une différence.
 
 ### Tester l'expiration
 

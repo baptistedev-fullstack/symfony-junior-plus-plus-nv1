@@ -99,7 +99,7 @@ curl -s http://localhost:8080/api/me -H "Authorization: Bearer $JWT"
 {"email":"alice@example.com","roles":["ROLE_USER"]}
 ```
 
-Un mauvais mot de passe, ou un compte inconnu, donne la même réponse : l'API ne dit pas lequel des deux est faux.
+Un mauvais mot de passe, ou un compte inconnu, donne la même réponse : l'API ne dit pas lequel des deux est faux (même statut, même corps ; le temps de réponse n'est ni égalisé ni mesuré dans ce projet).
 
 ```text
 HTTP/1.1 401 Unauthorized

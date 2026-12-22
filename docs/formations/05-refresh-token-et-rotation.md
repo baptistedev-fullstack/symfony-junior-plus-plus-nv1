@@ -167,7 +167,7 @@ Les jetons expirés restent en base jusqu'à ce qu'on les supprime :
 symfony console gesdinet:jwt:clear
 ```
 
-En production, cette commande tourne régulièrement, par une tâche planifiée. `gesdinet:jwt:doctor` inspecte la configuration et signale les pièges courants. Sur ce projet, il signale une seule chose : aucun limiteur sur la route de rafraîchissement (`rate_limiter is disabled on the refresh endpoint`). C'est une limite connue.
+En production, cette commande tourne régulièrement, par une tâche planifiée. `gesdinet:jwt:doctor` inspecte la configuration et signale les pièges courants. Sur ce projet, il signale une seule chose : aucun limiteur sur la route de rafraîchissement (`rate_limiter is disabled on the refresh endpoint`). C'est une limite connue : Gesdinet 3.2 a une option `rate_limiter` (clé `ip` ou `token`, avec un limiteur déclaré sous `framework.rate_limiter`) qui borne cette route ; elle existe, mais elle n'est pas configurée dans ce projet.
 
 ## À essayer
 

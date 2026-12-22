@@ -92,6 +92,12 @@ uid=1000(app) gid=1000(app) groups=1000(app)
 
 **En développement, le service `app` tourne en `root`**, par [compose.override.yaml](../compose.override.yaml). Votre dossier est monté dans `/app` et appartient à votre utilisateur. Sous Linux, et donc sur les machines de la CI (uid 1001), l'uid 1000 de l'image ne pourrait y créer ni les clés `config/jwt/*.pem` ni le cache de PHPUnit. `root` reste limité à ce conteneur de développement monté ; l'image publiée et le conteneur de production de `verifier-api.sh` tournent sans privilège.
 
+**Conséquence sur un hôte Linux** : les fichiers que ce conteneur crée dans le dossier monté (les clés `config/jwt/*.pem`, le contenu de `var/`) appartiennent à `root` côté hôte, et votre utilisateur ne peut plus les modifier ni les supprimer. Sous macOS avec Docker Desktop, le partage de fichiers masque ce problème. Pour les reprendre :
+
+```bash
+sudo chown -R "$(id -u):$(id -g)" config/jwt var
+```
+
 ## L'entrée du conteneur
 
 [docker/entrypoint.sh](../docker/entrypoint.sh) tourne avant le serveur, à chaque démarrage :

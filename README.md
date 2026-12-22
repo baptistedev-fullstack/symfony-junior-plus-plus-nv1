@@ -181,7 +181,7 @@ Ce qui n'est **pas** une limite : un administrateur rétrogradé perd ses droits
 
 - **Une rafale de tentatives simultanées passe la vérification du mot de passe avant d'être comptée** : Symfony 8.2 regarde la fenêtre (*peek*) sans consommer de jeton tant qu'elle est intacte. Une protection contre les rafales se met devant l'application, dans le proxy. Voir [la fiche 4](docs/formations/04-jwt-avec-lexik.md#le-limiteur-de-connexion).
 - **La limite par adresse IP touche tous les utilisateurs derrière un même NAT** : 25 échecs par minute de quelques-uns bloquent la connexion des autres.
-- **Pas de limite sur le rafraîchissement**, que `gesdinet:jwt:doctor` signale.
+- **Pas de limite sur le rafraîchissement.** Gesdinet 3.2 a une option `rate_limiter` (par adresse IP ou par jeton, avec un limiteur déclaré sous `framework.rate_limiter`) : elle existe, mais elle n'est pas configurée ici, et `gesdinet:jwt:doctor` le signale.
 
 **Les caches à partager :**
 
