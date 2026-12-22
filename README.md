@@ -229,7 +229,7 @@ Ce qui n'est **pas** une limite : un administrateur rétrogradé perd ses droits
 ## Navigation dans le parcours
 
 - Niveau précédent : [symfony-junior-nv5](https://github.com/baptistedev-fullstack/symfony-junior-nv5).
-- Niveau suivant : [symfony-junior-plus-plus-nv2](https://github.com/baptistedev-fullstack/symfony-junior-plus-plus-nv2) (à venir), un agrégateur météo qui appelle d'autres API.
+- Niveau suivant : [symfony-junior-plus-plus-nv2](https://github.com/baptistedev-fullstack/symfony-junior-plus-plus-nv2), un agrégateur météo qui appelle d'autres API.
 - Il n'y a pas de test dans un navigateur ici : l'API n'a pas de pages. Les tests de bout en bout avec Panther arrivent en Junior++Nv4.
 
 ## Licence
