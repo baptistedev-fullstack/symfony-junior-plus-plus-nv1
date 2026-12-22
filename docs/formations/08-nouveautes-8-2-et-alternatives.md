@@ -91,7 +91,7 @@ Le prochain niveau, `symfony-junior-plus-plus-nv2`, change de sens : l'API n'est
 | Les **nouvelles tentatives** | Rejouer une requête qui a échoué, sans insister sur une erreur définitive |
 | La **réponse dégradée** | Répondre avec ce qu'on a quand un service ne répond pas |
 | `CachePolicy` | Nouveau dans HttpClient 8.2 : décider, réponse par réponse, comment `CachingHttpClient` la garde (durée, étiquettes) |
-| `#[UseRecord]` | Au programme du niveau, pour rejouer des réponses enregistrées dans les tests |
+| `RecorderHttpClient` | Nouveau dans HttpClient 8.2 : enregistrer les échanges HTTP dans un fichier HAR et les rejouer, pour des tests sans réseau |
 
 Les tests de bout en bout dans un vrai navigateur, avec Panther, arrivent en Junior++Nv4.
 

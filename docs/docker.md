@@ -56,7 +56,7 @@ RUN install-php-extensions @composer intl zip pdo_pgsql pcov
 ENV SERVER_NAME=:80
 ```
 
-- **Le digest** (`@sha256:…`) désigne une image précise, octet pour octet. Une étiquette comme `1.13.5-php8.5.12-trixie` peut être repoussée par l'éditeur, par exemple pour une mise à jour de Debian : c'est arrivé à cette étiquette pendant la construction du niveau. Avec l'étiquette, le job `publish` de la CI aurait pu construire sur une autre base que le job `docker`, qui fait les contrôles. Le commentaire garde l'étiquette lisible, et [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) y lit les versions de FrankenPHP et de PHP.
+- **Le digest** (`@sha256:…`) désigne une image précise, octet pour octet. Une étiquette comme `1.13.5-php8.5.12-trixie` peut être repoussée par l'éditeur, par exemple pour une mise à jour de Debian. Avec l'étiquette, le job `publish` de la CI aurait pu construire sur une autre base que le job `docker`, qui fait les contrôles. Le commentaire garde l'étiquette lisible, et [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) y lit les versions de FrankenPHP et de PHP.
 - **`pdo_pgsql`** parle à PostgreSQL, **`pcov`** mesure la couverture des tests, `intl` et `zip` servent à Symfony et à Composer.
 - **`SERVER_NAME=:80`** : HTTP simple, pour n'importe quel nom de domaine.
 
