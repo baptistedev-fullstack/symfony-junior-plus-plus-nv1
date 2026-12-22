@@ -1,0 +1,11 @@
+lexik_jwt_authentication:
+    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
+    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
+    pass_phrase: '%env(JWT_PASSPHRASE)%'
+    # Le JWT d'accès vaut 15 minutes ; le refresh token sert à en obtenir un autre.
+    token_ttl: 900
+    # Chaque JWT reçoit un claim « jti » ; la déconnexion met le JWT présenté dans la liste de blocage jusqu'à son
+    # expiration. cache.app doit être partagé entre les serveurs en prod.
+    blocklist_token:
+        enabled: true
+        cache: cache.app

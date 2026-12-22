@@ -2,10 +2,20 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
+    default_locale: fr
 
     # Note that the session will be started ONLY if you read or write from it.
     session:
         isolate_attributes: true
+
+    # Une page ou une limite illisible (?page=abc, ?itemsPerPage=-1), un corps JSON invalide : des erreurs du client,
+    # rendues en 400 par API Platform, pas des alertes « critical » dans les journaux. Les autres exceptions
+    # (une vraie 500 comprise) restent journalisées comme avant.
+    exceptions:
+        Symfony\Component\Serializer\Exception\ExceptionInterface:
+            log_level: info
+        ApiPlatform\Metadata\Exception\InvalidArgumentException:
+            log_level: info
 
     #esi: true
     #fragments: true

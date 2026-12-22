@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../schema.json
+# Verrous dans PostgreSQL (verrous consultatifs, pg_advisory_lock) sur la connexion Doctrine de l'application :
+# partagés entre tous les processus et tous les serveurs qui utilisent la même base, sans table à créer.
+# Sert au limiteur de connexion (security.yaml, login_throttling.lock_factory), pour que des tentatives
+# simultanées ne lisent pas le même compteur avant que l'une d'elles l'ait mis à jour.
+lock:
+    resources:
+        default:
+            service_id: doctrine.dbal.default_connection
+            advisory: true

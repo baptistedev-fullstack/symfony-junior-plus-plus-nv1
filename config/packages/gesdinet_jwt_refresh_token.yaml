@@ -1,0 +1,20 @@
+gesdinet_jwt_refresh_token:
+    refresh_token_class: App\Entity\RefreshToken
+    # 30 jours ; chaque rafraîchissement donne un nouveau refresh token, qui repart pour 30 jours.
+    ttl: 2592000
+    # Un refresh token ne sert qu'une fois : le rafraîchissement le supprime et en rend un autre.
+    single_use: true
+    # Ajoute refresh_token_expiration (horodatage Unix) aux réponses de connexion et de rafraîchissement.
+    return_expiration: true
+    # En base, seulement l'empreinte SHA-256 du jeton : une copie de la table ne permet pas de rafraîchir.
+    hash_tokens:
+        enabled: true
+        # Aucun jeton n'a jamais été stocké en clair dans ce projet : rien à accepter de tel.
+        accept_stored_in_the_clear: false
+    # Un refresh token déjà utilisé qui revient révoque toute sa famille (la connexion et ses rafraîchissements).
+    # Les jetons utilisés sont retenus 30 jours dans cache.app, qui doit être partagé entre les serveurs en prod.
+    reuse_detection:
+        enabled: true
+    # Documente POST /api/auth/refresh dans l'OpenAPI généré.
+    api_platform:
+        enabled: true
