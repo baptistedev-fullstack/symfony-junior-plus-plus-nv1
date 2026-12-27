@@ -50,13 +50,13 @@ Dans l'ordre : voir les conteneurs, lire le journal de l'API, voir les clés JWT
 ## L'image
 
 ```dockerfile
-# dunglas/frankenphp:1.13.5-php8.5.12-trixie
-FROM dunglas/frankenphp@sha256:7e73a27eb7712a5b4073b92f8f0dec91e9400138604b76cc791589faaa6a639c
+# dunglas/frankenphp:1.14.3-php8.5.14-trixie
+FROM dunglas/frankenphp@sha256:844173728f930a0d5ce86a2b75255b32966b57842f2a302c63fa2c13db687ffb
 RUN install-php-extensions @composer intl zip pdo_pgsql pcov
 ENV SERVER_NAME=:80
 ```
 
-- **Le digest** (`@sha256:…`) désigne une image précise, octet pour octet. Une étiquette comme `1.13.5-php8.5.12-trixie` peut être repoussée par l'éditeur, par exemple pour une mise à jour de Debian. Avec l'étiquette, le job `publish` de la CI aurait pu construire sur une autre base que le job `docker`, qui fait les contrôles. Le commentaire garde l'étiquette lisible, et [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) y lit les versions de FrankenPHP et de PHP.
+- **Le digest** (`@sha256:…`) désigne une image précise, octet pour octet. Une étiquette comme `1.14.3-php8.5.14-trixie` peut être repoussée par l'éditeur, par exemple pour une mise à jour de Debian. Avec l'étiquette, le job `publish` de la CI aurait pu construire sur une autre base que le job `docker`, qui fait les contrôles. Le commentaire garde l'étiquette lisible, et [DocsConsistencyTest](../tests/Docs/DocsConsistencyTest.php) y lit les versions de FrankenPHP et de PHP.
 - **`pdo_pgsql`** parle à PostgreSQL, **`pcov`** mesure la couverture des tests, `intl` et `zip` servent à Symfony et à Composer.
 - **`SERVER_NAME=:80`** : HTTP simple, pour n'importe quel nom de domaine.
 
