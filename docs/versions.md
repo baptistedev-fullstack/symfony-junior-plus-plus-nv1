@@ -33,8 +33,8 @@ Le numéro majeur de PostgreSQL apparaît aussi dans [.env](../.env) et dans [ci
 
 | Paquet | Version | Rôle |
 |---|---|---|
-| `api-platform/doctrine-orm` | v5.1.0 | Le lien entre API Platform et Doctrine : lecture, écriture, filtres et pagination des entités |
-| `api-platform/symfony` | v5.1.0 | **API Platform** : les ressources, les opérations, JSON-LD, les erreurs et la documentation générée, voir [la fiche 1](formations/01-api-platform-ressources.md) |
+| `api-platform/doctrine-orm` | v5.1.1 | Le lien entre API Platform et Doctrine : lecture, écriture, filtres et pagination des entités |
+| `api-platform/symfony` | v5.1.1 | **API Platform** : les ressources, les opérations, JSON-LD, les erreurs et la documentation générée, voir [la fiche 1](formations/01-api-platform-ressources.md) |
 | `doctrine/doctrine-bundle` | 3.4.2 | L'intégration de Doctrine dans Symfony |
 | `doctrine/doctrine-migrations-bundle` | 4.0.1 | Les migrations |
 | `doctrine/orm` | 3.8.0 | L'ORM : les entités, leurs dépôts et l'`EntityManager` |
@@ -62,7 +62,7 @@ Le numéro majeur de PostgreSQL apparaît aussi dans [.env](../.env) et dans [ci
 
 | Paquet | Version | Rôle |
 |---|---|---|
-| `api-platform/test` | v5.1.0 | **`ApiTestCase` et son client**, la base des tests d'API |
+| `api-platform/test` | v5.1.1 | **`ApiTestCase` et son client**, la base des tests d'API |
 | `dama/doctrine-test-bundle` | v8.8.0 | L'annulation des écritures en base après chaque test |
 | `doctrine/doctrine-fixtures-bundle` | 4.3.1 | La commande `doctrine:fixtures:load`, qui **vide les tables des entités** avant de les remplir |
 | `friendsofphp/php-cs-fixer` | v3.95.33 | La mise en forme du code |
