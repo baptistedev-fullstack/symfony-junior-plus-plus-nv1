@@ -148,6 +148,7 @@ Les fichiers `.env.local`, `.env.local.php` et `.env.*.local` sont personnels : 
 | Fichier | Rôle |
 |---|---|
 | [bootstrap.php](../tests/bootstrap.php) | Le démarrage des tests (recette) |
+| [TrustedHostsTest.php](../tests/TrustedHostsTest.php) | Un hôte inconnu est refusé, les deux noms locaux sont acceptés |
 | [object-manager.php](../tests/object-manager.php) | Ce que PHPStan lance pour connaître les types de Doctrine |
 | [Api/AuthTestCase.php](../tests/Api/AuthTestCase.php) | **La base des tests d'API** : fixtures, connexion, rafraîchissement, déconnexion, forme d'une erreur |
 | [Api/CatalogueTestCase.php](../tests/Api/CatalogueTestCase.php) | Les aides des tests du catalogue |
